@@ -27,6 +27,7 @@ model-viewer{flex:1;width:100%;min-height:52vh;background:radial-gradient(circle
 .nota{color:var(--muted);font-size:12px}
 #semar{display:none;color:#FFB81F}
 .aviso{color:#FFB81F}
+.xr{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:10px 16px;font:600 14px/1.2 inherit;font-family:inherit;margin-bottom:6px}
 .info a{color:var(--accent)}
 </style>
 </head>
@@ -61,7 +62,7 @@ model-viewer{flex:1;width:100%;min-height:52vh;background:radial-gradient(circle
      Aqui o botão é um link direto para o Scene Viewer do ARCore (com.google.ar.core), o mesmo que funcionou no painel 4D;
      se o ARCore não estiver instalado, o Android abre a página dele na Play Store. */
   var android = /Android/i.test(navigator.userAgent);
-  var PV = '4'; /* versão desta página, mostrada no rodapé para conferir se o celular pegou a versão nova */
+  var PV = '5'; /* versão desta página, mostrada no rodapé para conferir se o celular pegou a versão nova */
   var glb = ARQ + 'ae-' + m + '.glb?v=' + V, obra = m === 'obra';
   /* o Android volta para esta página com #falhou-<app> quando o app de RA não atende; a mensagem diz qual falhou */
   var volta = function(app){ return location.origin + location.pathname + '?m=' + m + '&pv=' + PV + '#falhou-' + app; };
@@ -91,7 +92,23 @@ model-viewer{flex:1;width:100%;min-height:52vh;background:radial-gradient(circle
       '<p class="nota">Outras formas: <a href="' + cena('com.google.android.googlequicksearchbox', 'ar_preferred', 'google') + '">abrir pelo app Google</a> · ' +
       '<a href="https://play.google.com/store/apps/details?id=com.google.ar.core">instalar ou atualizar o “Google Play Services para RA”</a></p>' +
       '<p class="nota">Teste do celular: <a href="' + cena('com.google.android.googlequicksearchbox', 'ar_only', 'teste', 'https://modelviewer.dev/shared-assets/models/Astronaut.glb') + '">1. modelo de exemplo do Google na câmera</a> · ' +
-      '<a href="' + cena('com.google.android.googlequicksearchbox', '3d_only', 'tres') + '">2. este modelo sem câmera (3D)</a></p>');
+      '<a href="' + cena('com.google.android.googlequicksearchbox', '3d_only', 'tres') + '">2. este modelo sem câmera (3D)</a></p>' +
+      '<p><button type="button" id="xr" class="xr">Ver na câmera pelo Chrome (WebXR)</button><br><span class="nota" id="xrMsg">Outro caminho: a RA roda dentro do próprio Chrome, sem o visualizador do Google.</span></p>');
+    /* WebXR: RA dentro do Chrome, usando o ARCore direto; não passa pelo Scene Viewer do app Google */
+    document.getElementById('xr').onclick = function(){
+      var msg = document.getElementById('xrMsg');
+      mv.setAttribute('ar', ''); mv.setAttribute('ar-modes', 'webxr');
+      setTimeout(function(){
+        if (!mv.canActivateAR){ msg.textContent = 'O Chrome deste celular não liberou a RA (WebXR). Confira se o Chrome está atualizado e se ele tem permissão de câmera.'; return; }
+        msg.textContent = 'Abrindo a câmera… aponte para o chão e mova o celular devagar até o modelo aparecer.';
+        mv.activateAR();
+      }, 300);
+    };
+    mv.addEventListener('ar-status', function(e){
+      var msg = document.getElementById('xrMsg');
+      if (e.detail.status === 'failed') msg.textContent = 'A RA pelo Chrome falhou ao abrir (status: failed).';
+      if (e.detail.status === 'session-started') msg.textContent = 'Câmera aberta. Aponte para o chão e mova o celular devagar.';
+    });
     var aviso = function(){
       var h = (location.hash.match(/^#falhou-(arcore|google|teste|tres)$/) || [])[1], p = document.getElementById('falhou');
       if (!h){ p.hidden = true; return; }
