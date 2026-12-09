@@ -61,12 +61,12 @@ model-viewer{flex:1;width:100%;min-height:52vh;background:radial-gradient(circle
      Aqui o botão é um link direto para o Scene Viewer do ARCore (com.google.ar.core), o mesmo que funcionou no painel 4D;
      se o ARCore não estiver instalado, o Android abre a página dele na Play Store. */
   var android = /Android/i.test(navigator.userAgent);
-  var PV = '3'; /* versão desta página, mostrada no rodapé para conferir se o celular pegou a versão nova */
+  var PV = '4'; /* versão desta página, mostrada no rodapé para conferir se o celular pegou a versão nova */
   var glb = ARQ + 'ae-' + m + '.glb?v=' + V, obra = m === 'obra';
   /* o Android volta para esta página com #falhou-<app> quando o app de RA não atende; a mensagem diz qual falhou */
   var volta = function(app){ return location.origin + location.pathname + '?m=' + m + '&pv=' + PV + '#falhou-' + app; };
-  var cena = function(pkg, modo, app){
-    var q = 'file=' + encodeURIComponent(glb) + '&mode=' + modo + '&title=' + encodeURIComponent(obra ? 'Área de Escape em tamanho real' : 'Área de Escape · maquete') + (obra ? '&resizable=false' : '');
+  var cena = function(pkg, modo, app, arq){
+    var q = 'file=' + encodeURIComponent(arq || glb) + '&mode=' + modo + '&title=' + encodeURIComponent(arq ? 'Modelo de exemplo do Google' : obra ? 'Área de Escape em tamanho real' : 'Área de Escape · maquete') + (obra && !arq ? '&resizable=false' : '');
     return 'intent://arvr.google.com/scene-viewer/1.0?' + q + '#Intent;scheme=https;package=' + pkg + ';action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(volta(app)) + ';end;';
   };
   if (android){
@@ -89,12 +89,15 @@ model-viewer{flex:1;width:100%;min-height:52vh;background:radial-gradient(circle
     document.getElementById('info').insertAdjacentHTML('beforeend',
       '<p id="falhou" class="aviso" hidden></p>' +
       '<p class="nota">Outras formas: <a href="' + cena('com.google.android.googlequicksearchbox', 'ar_preferred', 'google') + '">abrir pelo app Google</a> · ' +
-      '<a href="https://play.google.com/store/apps/details?id=com.google.ar.core">instalar ou atualizar o “Google Play Services para RA”</a></p>');
+      '<a href="https://play.google.com/store/apps/details?id=com.google.ar.core">instalar ou atualizar o “Google Play Services para RA”</a></p>' +
+      '<p class="nota">Teste do celular: <a href="' + cena('com.google.android.googlequicksearchbox', 'ar_only', 'teste', 'https://modelviewer.dev/shared-assets/models/Astronaut.glb') + '">1. modelo de exemplo do Google na câmera</a> · ' +
+      '<a href="' + cena('com.google.android.googlequicksearchbox', '3d_only', 'tres') + '">2. este modelo sem câmera (3D)</a></p>');
     var aviso = function(){
-      var h = (location.hash.match(/^#falhou-(arcore|google)$/) || [])[1], p = document.getElementById('falhou');
+      var h = (location.hash.match(/^#falhou-(arcore|google|teste|tres)$/) || [])[1], p = document.getElementById('falhou');
       if (!h){ p.hidden = true; return; }
       p.hidden = false;
-      p.innerHTML = h === 'arcore'
+      p.innerHTML = h === 'teste' || h === 'tres' ? '<b>O teste ' + (h === 'teste' ? '1' : '2') + ' não abriu.</b> Anote e me conte.'
+        : h === 'arcore'
         ? '<b>O Android não abriu a câmera pelo “Google Play Services para RA”.</b> Confira se ele está instalado e atualizado na Play Store e tente de novo. Se continuar, toque em “abrir pelo app Google”.'
         : '<b>O Android também não abriu pelo app Google.</b> Confira se o app Google está instalado e atualizado. Em celulares Xiaomi/POCO, veja em Configurações › Apps › Chrome › Outras permissões se “Abrir novas janelas em segundo plano” está permitido.';
     };
